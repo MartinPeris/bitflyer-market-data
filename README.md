@@ -144,3 +144,12 @@ does not establish sustained production capacity or recover events sent
 while offline. After a fault check free space, preserve all journal files
 and sidecars, restart with the same base, then audit. Exclude incomplete
 intervals from research and resume book use at the next valid snapshot.
+
+## Ordered event stream
+
+`bitflyer_market_data.reader.read(Path("data/BTC_JPY.sqlite3"), start_ns=0, end_ns=None)`
+yields a SessionStart before the first matching MarketEvent per connection.
+Empty attempts remain visible to the audit command. Bounds use UTC Unix
+reception nanoseconds, inclusive start and exclusive end. A backwards wall
+clock never reorders events. SQLite takes priority over matching archives.
+Use a .parquet suffix for archive-only reads. Read a stable copy for reproducibility.
