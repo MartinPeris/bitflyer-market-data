@@ -16,3 +16,5 @@ ruff==0.17.8
 six==1.17.0
 typing_extensions==4.16.0
 websockets==15.0.1
+pyarrow==21.0.0
+pyarrow-stubs==20.0.0.20251215

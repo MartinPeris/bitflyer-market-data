@@ -84,3 +84,10 @@ message can exceed the target. The base file comes first, then .00000001,
 .00000002 and so on. Keep the entire series together. A sealed segment is
 immutable. The same session ID and original start time carry across files,
 and only the last fragment contains the end reason. Rotation does not reclaim disk space.
+
+## Parquet export
+
+Run `bitflyer-export data/BTC_JPY.sqlite3` on a sealed segment. Repeat for each
+numbered segment. The command writes a sibling .parquet file (schema v1, Zstandard),
+verifies every row including empty sessions and publishes via a same-filesystem
+hard link. Reruns verify existing output. Keep originals for recovery.
