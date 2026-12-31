@@ -110,3 +110,14 @@ Times are Unix nanoseconds. Exit zero means healthy. Defaults are 60 seconds
 startup grace, 90 seconds stale time for board, snapshot and ticker, and
 1 GiB minimum free. Tune with --grace, --stale, --min-free (bytes) and
 --executions (seconds, disabled at zero). Stopped and retrying states fail immediately.
+
+## Unattended capture
+
+Run `docker compose up -d --build`, `docker compose ps` and
+`docker compose logs -f recorder`. The non-root service owns /data on a
+named volume. Health checks report failures. The restart policy handles exits.
+To back up, stop writes with `docker compose stop recorder`, then run
+`docker compose cp recorder:/data ./backup` to a fresh destination.
+Use `docker compose start recorder` to resume or `docker compose down`
+to remove containers while preserving the volume. Never use down -v on
+a deployment with data you want to keep.

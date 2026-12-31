@@ -126,3 +126,14 @@ def test_invalid_limit() -> None:
     """Reject invalid limits before accessing the network."""
     with patch("sys.argv", ["bitflyer-record", "--limit", "0"]), pytest.raises(SystemExit):
         main()
+
+
+def test_stop_during_retry(tmp_path: Path) -> None:
+    """An interrupt in backoff ends the loop with no new attempt."""
+    with (
+        journal(tmp_path / "data") as db,
+        patch("bitflyer_market_data.feed.connect", side_effect=TimeoutError),
+        patch("bitflyer_market_data.recorder.sleep", side_effect=KeyboardInterrupt),
+    ):
+        record(db, None)
+        assert db.execute("SELECT reason FROM sessions").fetchall() == [("TimeoutError",)]
