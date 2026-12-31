@@ -15,7 +15,7 @@ python3.12 -m venv .venv
 Omit `--limit` to run continuously. Stop with Ctrl-C. The limit counts market
 messages across all connections, excluding acknowledgements. One executions
 message may contain several trades. Use one writer per file. Data accumulates
-without rotation, so monitor free space. Use SQLite's backup API for live copies.
+across segments, so monitor free space. Use SQLite's backup API for live copies.
 
 The recorder subscribes to the public board, board snapshot, executions and
 ticker channels via [bitFlyer JSON-RPC](https://bf-lightning-api.readme.io/docs/endpoint-json-rpc).
@@ -75,3 +75,12 @@ changes and ignored data stay outside the test tree.
 
 Git hooks can be bypassed. Require the GitHub Actions quality check on the default
 branch where the repository plan supports protected branches.
+
+## Journal rotation
+
+Use `--max-bytes` to change the default 1 GiB target. Before the next event the
+writer checks allocated SQLite pages (excluding WAL and sidecars). A single
+message can exceed the target. The base file comes first, then .00000001,
+.00000002 and so on. Keep the entire series together. A sealed segment is
+immutable. The same session ID and original start time carry across files,
+and only the last fragment contains the end reason. Rotation does not reclaim disk space.
