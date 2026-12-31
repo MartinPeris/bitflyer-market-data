@@ -6,6 +6,10 @@ build-backend = "setuptools.build_meta"
 name = "bitflyer-market-data"
 version = "0.1.0"
 requires-python = ">=3.12"
+dependencies = ["websockets==15.0.1"]
+
+[project.scripts]
+bitflyer-record = "bitflyer_market_data.recorder:main"
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

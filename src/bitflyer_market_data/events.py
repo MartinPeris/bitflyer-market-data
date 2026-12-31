@@ -12,6 +12,7 @@ class MarketEvent:
     received_ns: int
     channel: str
     payload: bytes
+    monotonic_ns: int = 0
 
     def __post_init__(self) -> None:
         """Reject incomplete metadata before recording."""

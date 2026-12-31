@@ -1,7 +1,48 @@
 # bitflyer-market-data
 
 Python 3.12 project for recording and replaying public bitFlyer market data.
-The initial package defines raw market events. Recording and replay are still to come.
+
+## Record public BTC/JPY data
+
+Install with Python 3.12 and SQLite 3.37 or later. No account or API keys are needed.
+
+```bash
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -e .
+.venv/bin/bitflyer-record --database data/BTC_JPY.sqlite3 --limit 100
+```
+
+Omit `--limit` to run continuously. Stop with Ctrl-C. The limit counts market
+messages across all connections, excluding acknowledgements. One executions
+message may contain several trades. Use one writer per file. Data accumulates
+without rotation, so monitor free space. Use SQLite's backup API for live copies.
+
+The recorder subscribes to the public board, board snapshot, executions and
+ticker channels via [bitFlyer JSON-RPC](https://bf-lightning-api.readme.io/docs/endpoint-json-rpc).
+A fresh session starts on every connection attempt. Network failures and idle
+timeouts trigger retries with delays from 1 to 60 seconds. Protocol errors and
+database failures halt recording. An unfinished session has a NULL end time.
+
+Each row in `events` stores a full JSON message as a BLOB, including any
+exchange timestamps. The wall clock and monotonic timestamps are sampled
+in nanoseconds at application receive time, before parsing. They include
+possible socket buffering while SQLite commits the preceding message.
+SQLite uses WAL and FULL synchronization for each append.
+
+Inspect counts and connection boundaries with this query.
+
+```sql
+SELECT s.session_id, s.started_ns, s.ended_ns, s.reason, e.channel, count(e.sequence)
+FROM sessions AS s LEFT JOIN events AS e USING (session_id)
+GROUP BY s.rowid, e.channel
+ORDER BY s.rowid, e.channel;
+```
+
+For reconstruction, read sessions by session rowid and messages by ascending
+sequence within each session. Start a new book at the first snapshot in each
+session. Earlier deltas are retained for inspection and cannot seed a book.
+Local sequence numbers record delivery order and cannot prove exchange-side
+completeness. The replay engine and Parquet export are future work.
 
 ## Local setup
 
