@@ -9,6 +9,7 @@ requires-python = ">=3.12"
 dependencies = ["websockets==15.0.1","pyarrow==21.0.0"]
 
 [project.scripts]
+bitflyer-audit = "bitflyer_market_data.audit:main"
 bitflyer-export = "bitflyer_market_data.archive:main"
 bitflyer-record = "bitflyer_market_data.recorder:main"
 

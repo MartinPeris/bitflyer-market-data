@@ -91,3 +91,12 @@ Run `bitflyer-export data/BTC_JPY.sqlite3` on a sealed segment. Repeat for each
 numbered segment. The command writes a sibling .parquet file (schema v1, Zstandard),
 verifies every row including empty sessions and publishes via a same-filesystem
 hard link. Reruns verify existing output. Keep originals for recovery.
+
+## Continuity checks
+
+Run `bitflyer-audit data/BTC_JPY.sqlite3 [--json]` on a series. Supply the
+base with .parquet appended to check archives only. Exit 1 indicates local
+sequence or monotonic clock faults. Missing files abort the scan. Reconnects,
+unfinished sessions (including a live writer) and half-open sequence intervals
+without a snapshot are warnings. Continuous local numbering cannot establish
+whether the exchange delivered every update.
