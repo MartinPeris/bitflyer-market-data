@@ -121,3 +121,26 @@ To back up, stop writes with `docker compose stop recorder`, then run
 Use `docker compose start recorder` to resume or `docker compose down`
 to remove containers while preserving the volume. Never use down -v on
 a deployment with data you want to keep.
+
+## Burst and restart exercise (Linux)
+
+Run `BURST=5000 python -m pytest -qs tests/soak.py` separately from the
+fast suite. It sends three bursts from a loopback WebSocket, disconnects
+after the first and terminates the recorder with SIGTERM after the second
+has committed. A fresh process resumes on the same directory. The test
+compares every payload, audits the two expected transitions, and measures
+append latency including rotation, worker peak RSS and directory size.
+
+Local run with 512 padding bytes per message and 1 MiB segments
+
+| Messages | Wall time including retries and startup | Rate | p95 append by process | Peak worker RSS | Disk |
+| --- | --- | --- | --- | --- | --- |
+| 15,000 | 29.04 s | 516.6/s | 2.658 / 2.649 ms | 101,076 KiB | 13,766,879 bytes |
+
+No unexpected gaps. At the same average row size, 100 messages/s requires
+about 7.9 GB/day before archives and headroom. Real snapshot sizes and
+filesystem sync costs vary. This bounded run measures local recovery and
+does not establish sustained production capacity or recover events sent
+while offline. After a fault check free space, preserve all journal files
+and sidecars, restart with the same base, then audit. Exclude incomplete
+intervals from research and resume book use at the next valid snapshot.
