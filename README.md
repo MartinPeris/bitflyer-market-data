@@ -153,3 +153,14 @@ Empty attempts remain visible to the audit command. Bounds use UTC Unix
 reception nanoseconds, inclusive start and exclusive end. A backwards wall
 clock never reorders events. SQLite takes priority over matching archives.
 Use a .parquet suffix for archive-only reads. Read a stable copy for reproducibility.
+
+## Deterministic replay
+
+Run `bitflyer-replay data/BTC_JPY.sqlite3` at maximum speed, add
+`--speed 1` for real time, `--speed 10` for tenfold, or `--step` to press
+Enter before each record. Use --start-ns and --end-ns for the same range
+as the reader. JSON lines include session markers and event payloads as
+original JSON text. The Python replay iterator accepts a Pace and VirtualClock.
+Virtual time accumulates monotonic differences between selected events within
+a session. The first event, reconnect downtime and negative deltas add zero.
+Audit before replaying damaged sessions.
