@@ -100,3 +100,13 @@ sequence or monotonic clock faults. Missing files abort the scan. Reconnects,
 unfinished sessions (including a live writer) and half-open sequence intervals
 without a snapshot are warnings. Continuous local numbering cannot establish
 whether the exchange delivered every update.
+
+## Health checks
+
+Run `bitflyer-health --database data/BTC_JPY.sqlite3` next to the running
+recorder. The JSON snapshot samples successful writes once per second. Counts
+and retries cover this process, reception times cover the latest connection.
+Times are Unix nanoseconds. Exit zero means healthy. Defaults are 60 seconds
+startup grace, 90 seconds stale time for board, snapshot and ticker, and
+1 GiB minimum free. Tune with --grace, --stale, --min-free (bytes) and
+--executions (seconds, disabled at zero). Stopped and retrying states fail immediately.
