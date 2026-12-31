@@ -164,3 +164,24 @@ original JSON text. The Python replay iterator accepts a Pace and VirtualClock.
 Virtual time accumulates monotonic differences between selected events within
 a session. The first event, reconnect downtime and negative deltas add zero.
 Audit before replaying damaged sessions.
+
+## Replay order book
+
+```python
+from pathlib import Path
+from bitflyer_market_data.book import OrderBook
+from bitflyer_market_data.reader import read
+from bitflyer_market_data.replay import replay
+
+book = OrderBook()
+for elapsed_ns, item in replay(read(Path("data/BTC_JPY.sqlite3"))):
+    book.update(item)
+    depth = book.depth(5)
+    if depth is not None:
+        print(elapsed_ns, depth.best_bid, depth.best_ask)
+```
+
+Pass every channel to update. Depth is unavailable until a snapshot, including
+mid-session starts, reconnects, sequence gaps and backwards monotonic clocks.
+Snapshots replace all levels. Absolute quantities use Decimal. Zero size
+deletes a level and auction price zero is excluded from visible depth.
