@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1080 268" width="1080" height="268" role="img" aria-labelledby="title desc">
+  <title id="title">From live BTC/JPY messages to repeatable replay</title>
+  <desc id="desc">Four bitFlyer channels share one local timeline. SQLite keeps the messages in arrival order. Faster replay preserves that sequence and shortens the pauses.</desc>
+  <defs>
+    <linearGradient id="sky" x2="1" y2="0.4">
+      <stop stop-color="#102944"/><stop offset="1" stop-color="#0a1428"/>
+    </linearGradient>
+    <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1" fill="#9dbbd8" opacity=".13"/>
+    </pattern>
+    <g id="board"><circle r="6" fill="#44e0c0"/></g>
+    <g id="ticker"><rect x="-6" y="-6" width="12" height="12" rx="2" fill="#70b9ff"/></g>
+    <g id="snapshot"><path d="M0 -8 8 0 0 8 -8 0Z" fill="#ffb965"/></g>
+    <g id="trades"><path d="M0 -8 8 6H-8Z" fill="#ceabff"/></g>
+    <g id="sequence">
+      <use xlink:href="#board"/><use xlink:href="#ticker" x="38"/>
+      <use xlink:href="#snapshot" x="66"/><use xlink:href="#board" x="123"/>
+      <use xlink:href="#trades" x="155"/><use xlink:href="#board" x="222"/>
+    </g>
+    <path id="arrow" d="M0 0h28m-7 -7 7 7-7 7" fill="none" stroke="#a0b5d2" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </defs>
+  <rect width="1080" height="268" rx="20" fill="url(#sky)"/>
+  <rect width="1080" height="268" rx="20" fill="url(#grid)"/>
+  <g font-family="DejaVu Sans, sans-serif" fill="#f3f7ff">
+    <g font-size="15" font-weight="bold" letter-spacing="2" fill="#80decf">
+      <text x="38" y="41">01   CAPTURE</text>
+      <text x="394" y="41">02   STORE</text>
+      <text x="753" y="41">03   REPLAY</text>
+    </g>
+    <g font-size="25" font-weight="bold">
+      <text x="38" y="77">BTC/JPY feed</text>
+      <text x="394" y="77">SQLite journal</text>
+      <text x="753" y="77">Same event order</text>
+    </g>
+    <g font-size="17" fill="#d4e4f6">
+      <text x="38" y="121">Book updates</text><text x="38" y="156">Ticker</text>
+      <text x="38" y="191">Snapshots</text><text x="38" y="226">Trades</text>
+      <text x="394" y="121">Local sequence</text>
+      <text x="394" y="226">Raw messages + timing</text>
+      <text x="753" y="143">1×</text><text x="753" y="205">2×</text>
+    </g>
+    <g stroke="#46607d" stroke-width="2">
+      <path d="M171 115H306M171 150H306M171 185H306M171 220H306"/>
+      <path d="M399 166H642M798 137H1039M798 199H1039"/>
+    </g>
+    <use xlink:href="#board" x="180" y="115"/><use xlink:href="#board" x="246" y="115"/><use xlink:href="#board" x="300" y="115"/>
+    <use xlink:href="#ticker" x="200" y="150"/><use xlink:href="#snapshot" x="216" y="185"/>
+    <use xlink:href="#trades" x="264" y="220"/>
+    <use xlink:href="#arrow" x="334" y="166"/><use xlink:href="#arrow" x="693" y="166"/>
+    <use xlink:href="#sequence" x="407" y="166"/>
+    <g font-size="14" font-family="DejaVu Sans Mono, monospace" text-anchor="middle" fill="#afc6e3">
+      <text x="407" y="194">0</text><text x="445" y="194">1</text>
+      <text x="473" y="194">2</text><text x="530" y="194">3</text>
+      <text x="562" y="194">4</text><text x="629" y="194">5</text>
+    </g>
+    <use xlink:href="#sequence" x="806" y="137"/>
+    <g transform="translate(806 199)">
+      <use xlink:href="#board"/><use xlink:href="#ticker" x="19"/>
+      <use xlink:href="#snapshot" x="33"/><use xlink:href="#board" x="61.5"/>
+      <use xlink:href="#trades" x="77.5"/><use xlink:href="#board" x="111"/>
+    </g>
+  </g>
+</svg>

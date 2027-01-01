@@ -1,81 +1,154 @@
-# BTC/JPY data access
+[Home](README.md) / **Research and replay** · [Python setup](docs/python.md) · [Operations](docs/recording.md)
 
-Run the examples in the recorder checkout after installing the local package
-with `.venv/bin/python -m pip install -e .`. The CLI tools also ship in the
-optional archive image. Build that image with `docker compose build archive`.
-This does not replace the recorder container.
+# Explore a recording
 
-## Inspect a local recording
+Start with a small question. **Which message arrived first, and how long did the next one take?** You can answer it with the `demo.jsonl` file from the [Docker walkthrough](README.md#record-your-first-100-messages). No database tools are required.
+
+## Read the first two messages
+
+Use Python 3 in the folder containing `demo.jsonl`. This example uses only the standard library. For the local Python walkthrough, change the filename to `data/demo.jsonl`.
+
+```python
+import json
+from itertools import islice
+
+with open("demo.jsonl", encoding="utf-8") as stream:
+    records = map(json.loads, stream)
+    messages = (row for row in records if "channel" in row)
+    for row in islice(messages, 2):
+        print(row["sequence"], row["channel"], row["elapsed_ns"] / 1_000_000, "ms")
+```
+
+One example recording began like this. The messages and times in yours will differ.
+
+```text
+0 lightning_ticker_BTC_JPY 0.0 ms
+1 lightning_board_BTC_JPY 3.122328 ms
+```
+
+The ticker arrived first. A book update arrived about 3.1 ms later. That update describes a change to the book. You still need a full snapshot to know which other orders were present.
+
+## Replay a recording
+
+The remaining local examples use an [activated Python environment](docs/python.md) and `data/demo.sqlite3`. For Docker users, [copy the demo](docs/recording.md#back-up-a-recording) and substitute `demo-backup/demo.sqlite3`.
+
+| Playback | Command |
+| --- | --- |
+| As fast as possible | `bitflyer-replay data/demo.sqlite3 > data/demo.jsonl` |
+| Original pace | `bitflyer-replay data/demo.sqlite3 --speed 1` |
+| Ten times faster | `bitflyer-replay data/demo.sqlite3 --speed 10` |
+| Enter advances one record | `bitflyer-replay data/demo.sqlite3 --step` |
+
+Playback speed changes waiting time. The same selection always yields the same order and virtual timestamps. The Python `replay` iterator accepts a `Pace` and a `VirtualClock` for controlled experiments.
+
+### Which clock should I use?
+
+| Field | Meaning | Use it for |
+| --- | --- | --- |
+| `session_id` + `sequence` | Connection attempt and local message number starting at zero | Identifying an event |
+| `received_ns` | UTC Unix nanoseconds at application receipt | Selecting a time range |
+| `monotonic_ns` | Local monotonic reading at receipt | Measuring intervals within one connection |
+| `elapsed_ns` | Virtual time since the start of replay | Comparing algorithm runs |
+| `exec_date` | Exchange timestamp inside a trade | Studying exchange-reported execution times |
+
+The recorder samples both local clocks before parsing. Buffering and disk writes can delay receipt. Virtual time accumulates nonnegative monotonic deltas between selected messages within each connection. A session’s first event adds zero. Replay skips reconnect downtime.
+
+A replay session begins with a marker containing `session_id` and `started_ns`. Each market record carries `payload` as the original JSON text. Use `json.loads(row["payload"])["params"]["message"]` to unpack it.
+
+Use `--start-ns` and `--end-ns` for UTC receipt time filters. The start is inclusive and the end exclusive. Wall-clock adjustments never reorder events. Readers prefer SQLite when both formats exist. Append `.parquet` to the original base name for archive-only reads.
+
+## Query trades and candles
+
+One executions message can hold multiple trades. This example counts traded BTC, prints the first trade and shows up to three one-minute candles.
+
+```python
+from itertools import islice
+from pathlib import Path
+from bitflyer_market_data.query import MarketData, SECOND
+
+market = MarketData(Path("data/demo.sqlite3"))
+print("BTC traded", market.volume())
+print("First trade", next(market.executions(), None))
+for candle in islice(market.candles(60 * SECOND), 3):
+    print(candle.start_ns, candle.opened, candle.close, candle.volume)
+```
+
+**No trades yet?** A short sample can contain only quotes and book updates. Record a longer session or try the book example below. The tool leaves empty candle intervals blank.
+
+`MarketData(base, start_ns=0, end_ns=None)` uses the same receipt-time bounds as replay. Each query scans the series anew. Candles use UTC receipt time and capture order within each batch. Session boundaries split candles. Range edges can produce partial candles. Each trade retains its exchange timestamp in `exchange_time`.
+
+## Rebuild the order book
+
+Pass **every channel** to the book. Skipping ticker or execution messages creates apparent sequence gaps. This example stops at the first two-sided book and prints the best prices and available BTC at each price.
 
 ```python
 from pathlib import Path
-from itertools import islice
-from bitflyer_market_data.query import MarketData, SECOND
-from bitflyer_market_data.features import observations
-from bitflyer_market_data.subscription import Subscription
+from bitflyer_market_data.book import OrderBook
+from bitflyer_market_data.reader import read
+from bitflyer_market_data.replay import replay
 
-base = Path("data/BTC_JPY.sqlite3")
-view = MarketData(base, start_ns=0, end_ns=None)
-print(view.volume())
-print(list(islice(view.candles(60 * SECOND), 3)))
-print(next(view.executions(), None))
-print(next(observations(view.events()), None))
+book = OrderBook()
+for elapsed_ns, item in replay(read(Path("data/demo.sqlite3"))):
+    book.update(item)
+    depth = book.depth(5)
+    if depth and depth.best_bid and depth.best_ask:
+        print(elapsed_ns, depth.best_bid, depth.best_ask)
+        break
+else:
+    print("Record a longer sample to capture a two-sided snapshot.")
 ```
 
-The view selects UTC receipt nanoseconds in [start_ns, end_ns). Executions
-retain the original exchange timestamp. Each query streams the series anew.
-Candles use capture order, including within a trade batch. They are aligned
-to UTC, omit empty buckets and split at session changes. A range boundary
-can leave a partial candle. Use `view.order_book_at(utc_ns, levels=5)` for
-depth through that instant, including earlier history outside the view.
-A snapshot must be present. Audit gaps before relying on historical quotes.
-Use a stable copy for reproducible research and avoid long scans on an
-active WAL database.
+A snapshot replaces both sides. Updates set absolute quantities, zero size removes a level, and auction price zero is excluded. Depth becomes unavailable after a gap, reconnect or backwards monotonic clock until a new snapshot arrives.
 
-## Live consumption
+For a point-in-time query, `market.order_book_at(utc_ns, levels=5)` reads earlier history through that instant, independently of the view bounds. A range-limited replay instead starts with an empty book.
 
-`Subscription(base)` starts at the current SQLite tail. Call `.poll()` for a
-bounded batch or iterate `.follow(interval=0.1)` for continuous reads. Supply
-the original SQLite base path with all journal segments present. Each
-consumer has its own in-memory cursor. Restarting a consumer skips downtime.
-A poll releases the database before delivering results. Polling adds latency.
-For the Compose volume, run the following command from this checkout.
+## Measure order flow
 
 ```bash
-docker compose run --rm -T --no-deps --entrypoint bitflyer-features archive \
-  /data/BTC_JPY.sqlite3 --follow --window 5 --levels 5
+bitflyer-features data/demo.sqlite3 --window 5 --levels 5 > data/features.jsonl
 ```
 
-Omit --follow to export historical observations. For a local copy use
-`bitflyer-features data/BTC_JPY.sqlite3 --window 5 --levels 5`.
-JSON Lines carry decimal strings and integer nanosecond timestamps.
-Feed the output to WUAS as described in its RESEARCH.md.
+Each line contains a two-sided quote and indicators computed from messages received so far. Decimal values are strings to retain precision. Timestamps are integers. The first observation requires a full trailing window and a valid book with bid below ask. A new session, sequence gap or monotonic clock regression restarts the window.
 
-Observations need a full trailing window, an initial snapshot and uncrossed
-two-sided depth. Session changes, missing sequence numbers and reversed
-monotonic timestamps reset the window. The trailing interval is (now - window,
-now] in local monotonic time. Spread is ask minus bid in JPY. Imbalance is
-(bid volume - ask volume) / total displayed volume over the requested levels.
-Microprice weights each best price by the opposite queue size. Buy ratio
-excludes unclassified trades. VWAP, total BTC and executions/second include
-all trades. Missing ratios and VWAP are null. Buy-to-ask depth divides recent
-buy volume by current visible ask volume. It is a proxy and cannot distinguish
-cancellations or replenishment.
+| Indicator | Interpretation |
+| --- | --- |
+| `spread` | Best ask minus best bid, in JPY |
+| `imbalance` | Bid BTC minus ask BTC, divided by their sum over the chosen levels |
+| `microprice` | A weighted average of the two best prices, each weighted by the opposite side’s size |
+| `buy_ratio` | Buyer-initiated volume divided by classified buy and sell volume |
+| `vwap` | Sum of price times size divided by traded BTC |
+| `volume` · `trades_per_second` | All executed BTC and average execution count per second |
+| `buy_to_ask_depth` | Trailing buy volume divided by current ask depth. Cancellations and replenishment can change the denominator. |
 
-## Storage monitoring and archival
+The trailing window excludes its lower boundary and includes the current message. Unclassified trades count toward volume and VWAP. An undefined ratio or VWAP is `null`. An empty output file can mean the recording ended before the window filled.
+
+For Python consumers pass `market.events()` to `bitflyer_market_data.features.observations`. For offline studies, the [WUAS research guide](https://github.com/MartinPeris/WUAS/blob/master/RESEARCH.md) explains how to compare indicators with later prices using a finite JSON Lines file.
+
+## Follow a running recorder
+
+From the repository root, run this against the continuous Docker service. Press **Ctrl+C** to stop the reader. The writer stays online.
 
 ```bash
-docker compose --profile archive up -d --no-deps archive
-docker compose logs -f archive
-docker compose stop archive
+docker compose run --rm -T --no-deps --entrypoint bitflyer-features recorder /data/BTC_JPY.sqlite3 --follow --window 5 --levels 5
 ```
 
-The service checks every five minutes and keeps the original SQLite files.
-For one pass on a local series run `bitflyer-storage data/BTC_JPY.sqlite3`.
-Use --every SECONDS for polling and --reserve BYTES for minimum free space
-(default 1 GiB). Each cycle reports journal and archive bytes, remaining disk,
-new exports, pending segments and low_space. A one-shot run exits 1 on low
-space. Keep a separate free-space alert. Export requires estimated headroom
-of twice the source file plus the reserve. Existing archives are skipped.
-Use bitflyer-export to reverify them. No automatic deletion occurs and
-keeping both formats increases disk use.
+For a local Python recorder, the equivalent is `bitflyer-features data/BTC_JPY.sqlite3 --follow`. Leave off `--follow` to process historical messages.
+
+Each Python `Subscription(base)` begins after the newest committed SQLite message. Use `.poll()` for one bounded batch or `.follow(interval=0.1)` for continuous reads. Polling adds latency. Consumers release the database between batches and follow rotation independently. Restarting a consumer skips messages from its downtime. For reproducible analysis use a [stable copy](docs/recording.md#back-up-a-recording).
+
+<details>
+<summary><strong>SQLite reference · count messages by session and channel</strong></summary>
+
+Run this query against one segment. A failed connection with no messages appears with a count of zero. Sessions spanning multiple files share an ID.
+
+```sql
+SELECT s.session_id, s.started_ns, s.ended_ns, s.reason,
+       e.channel, count(e.sequence) AS messages
+FROM sessions AS s LEFT JOIN events AS e USING (session_id)
+GROUP BY s.rowid, e.channel
+ORDER BY s.rowid, e.channel;
+```
+
+The writer uses write-ahead logging and FULL synchronization. Each event commits the raw JSON bytes in `events.payload`. The reader walks segments in numeric order, then sessions and messages in insertion order. It emits a session marker before each session’s first selected message. Empty attempts remain visible to the audit tool.
+
+</details>
