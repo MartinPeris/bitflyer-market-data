@@ -1,5 +1,6 @@
 **
 !pyproject.toml
+!LICENSE
 !src/
 !src/bitflyer_market_data/
 !src/bitflyer_market_data/*.py

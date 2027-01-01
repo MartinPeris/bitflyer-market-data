@@ -124,7 +124,18 @@ Each line contains a two-sided quote and indicators computed from messages recei
 
 The trailing window excludes its lower boundary and includes the current message. Unclassified trades count toward volume and VWAP. An undefined ratio or VWAP is `null`. An empty output file can mean the recording ended before the window filled.
 
-For Python consumers pass `market.events()` to `bitflyer_market_data.features.observations`. For offline studies, the [WUAS research guide](https://github.com/MartinPeris/WUAS/blob/master/RESEARCH.md) explains how to compare indicators with later prices using a finite JSON Lines file.
+For Python consumers pass `market.events()` to `bitflyer_market_data.features.observations`. For offline studies, save a finite feature file. This example reads the first observation and reports the spread in the market’s quote currency.
+
+```python
+import json
+
+with open("data/features.jsonl", encoding="utf-8") as stream:
+    first = next(map(json.loads, stream), None)
+    if first is None:
+        print("Record a longer sample to fill the observation window.")
+    else:
+        print(first["product"], "spread", first["spread"])
+```
 
 ## Follow a running recorder
 

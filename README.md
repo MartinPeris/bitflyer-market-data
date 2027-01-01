@@ -8,7 +8,7 @@ This tool saves the public messages your computer receives from bitFlyer. You ca
 
 ![Four BTC/JPY feeds merge into one SQLite journal. At twice the replay speed, the six example messages keep their original order.](docs/capture.svg)
 
-**[Record your first 100 messages](#record-your-first-100-messages)** · [Run continuously](docs/recording.md) · [Explore the data](RESEARCH.md) · [Contribute](CONTRIBUTING.md)
+[MIT + NO CLAUDE (MITNC-1.0)](LICENSE) · **[Record your first 100 messages](#record-your-first-100-messages)** · [Run continuously](docs/recording.md) · [Explore the data](RESEARCH.md) · [Contribute](CONTRIBUTING.md)
 
 ## How it works
 
@@ -39,7 +39,7 @@ for all three commands. Each recording holds one market.
 
 ## Record your first 100 messages
 
-Use **Git** and **Docker with Compose v2 or later**. You need access to this repository and an internet connection to bitFlyer. Docker includes Python and SQLite. If you prefer a local Python environment, [start here instead](docs/python.md).
+Use **Git** and **Docker with Compose v2 or later**. You need an internet connection to download the project and reach bitFlyer. Docker includes Python and SQLite. If you prefer a local Python environment, [start here instead](docs/python.md).
 
 ### 1. Get the project
 
@@ -115,3 +115,11 @@ This starts a background recorder using **`/data/BTC_JPY.sqlite3`**, separate fr
 | [Python setup](docs/python.md) | Local installation, a first recording and command reference |
 | [Research and replay](RESEARCH.md) | Live subscriptions, historical queries, order books and indicators |
 | [Contributing](CONTRIBUTING.md) | Quality gates, pre-commit checks and the restart exercise |
+
+## License
+
+This project is source-available under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE).
+It excludes Anthropic and the other parties defined in Section 2. Redistribution
+must preserve the required notices and restrictions. See the [original license
+text](https://github.com/the-shop/mitnc/blob/main/versions/MITNC-1.0/LICENSE)
+for the upstream version.
