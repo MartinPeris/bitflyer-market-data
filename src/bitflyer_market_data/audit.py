@@ -9,7 +9,7 @@ from itertools import groupby
 from pathlib import Path
 
 from .archive import Row
-from .feed import CHANNELS
+from .markets import SNAPSHOTS
 from .series import records
 
 
@@ -36,7 +36,7 @@ class _State:
         for fault in self.faults(row.sequence, int(row.monotonic_ns or 0)):
             self.missing_book = row.sequence
             yield Finding(row.session_id, fault, row.sequence, row.sequence, "error")
-        if row.channel == CHANNELS[1]:
+        if row.channel in SNAPSHOTS:
             yield from self.interval(row.session_id, row.sequence)
             self.missing_book = None
 

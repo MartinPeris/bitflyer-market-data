@@ -1,4 +1,4 @@
-"""Causal BTC/JPY features computed from a single pass over capture order."""
+"""Causal market features computed from a single pass over capture order."""
 
 from collections import deque
 from collections.abc import Iterable, Iterator
@@ -8,6 +8,7 @@ from typing import TypeGuard
 
 from .book import Depth, OrderBook
 from .events import MarketEvent
+from .markets import PRODUCT_BY_CHANNEL
 from .query import SECOND, ZERO, Trade, trades
 from .reader import Item
 
@@ -16,6 +17,7 @@ from .reader import Item
 class Observation:
     """A two-sided quote and trailing flow, using only data received so far."""
 
+    product: str
     session_id: str
     epoch: int
     sequence: int
@@ -65,6 +67,7 @@ class _Window:
         asks = sum((size for _, size in depth.asks), ZERO)
         known = self.buys + self.sells
         return Observation(
+            PRODUCT_BY_CHANNEL[event.channel],
             event.session_id,
             epoch,
             event.sequence,

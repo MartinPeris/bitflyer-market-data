@@ -1,12 +1,13 @@
 services:
   recorder:
     build: .
+    command: ["--product", "${BITFLYER_PRODUCT:-BTC_JPY}"]
     restart: unless-stopped
     stop_grace_period: 45s
     volumes:
       - recordings:/data
     healthcheck:
-      test: ["CMD", "bitflyer-health", "--database", "/data/BTC_JPY.sqlite3"]
+      test: ["CMD", "bitflyer-health", "--product", "${BITFLYER_PRODUCT:-BTC_JPY}"]
       interval: 30s
       timeout: 10s
       start_period: 60s
@@ -16,7 +17,7 @@ services:
     build: .
     restart: unless-stopped
     entrypoint: ["bitflyer-storage"]
-    command: ["/data/BTC_JPY.sqlite3", "--every", "300"]
+    command: ["/data/${BITFLYER_PRODUCT:-BTC_JPY}.sqlite3", "--every", "300"]
     volumes:
       - recordings:/data
 volumes:

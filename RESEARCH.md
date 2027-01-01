@@ -4,6 +4,8 @@
 
 Start with a small question. **Which message arrived first, and how long did the next one take?** You can answer it with the `demo.jsonl` file from the [Docker walkthrough](README.md#record-your-first-100-messages). No database tools are required.
 
+Examples below use BTC/JPY. Readers infer the market from recorded channel names, including in older journals. Feature JSON includes a `product` field. Keep one market per analysis. Prices and spreads use the quote currency, quantities use the base asset. For example, ETH/BTC spreads are in BTC and volume is in ETH. The CFD feed is distinct from BTC/JPY spot.
+
 ## Read the first two messages
 
 Use Python 3 in the folder containing `demo.jsonl`. This example uses only the standard library. For the local Python walkthrough, change the filename to `data/demo.jsonl`.

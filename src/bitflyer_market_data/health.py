@@ -8,7 +8,7 @@ from pathlib import Path
 from shutil import disk_usage
 from time import time_ns
 
-from .feed import CHANNELS
+from .markets import DEFAULT_PRODUCT, EXECUTIONS, add_market_options, channels, database_path
 
 SECOND = 1_000_000_000
 
@@ -23,6 +23,7 @@ class Status:
     """Process counters and freshness of the current connection."""
 
     started: int = field(default_factory=time_ns)
+    product: str = DEFAULT_PRODUCT
     state: str = "connecting"
     retries: int = 0
     written: int = 0
@@ -61,25 +62,26 @@ class Limits:
             return [status.state]
         if now - status.started < self.grace * SECOND:
             return []
-        return [name for name in CHANNELS if self._stale(name, status, now)]
+        return [name for name in channels(status.product) if self._stale(name, status, now)]
 
     def _stale(self, name: str, status: Status, now: int) -> bool:
-        limit = self.executions if name == CHANNELS[2] else self.stale
+        limit = self.executions if name in EXECUTIONS else self.stale
         return limit > 0 and now - status.received.get(name, 0) > limit * SECOND
 
 
 def main() -> int:
     """Print JSON and exit nonzero for unhealthy or unavailable recordings."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--database", type=Path, default=Path("data/BTC_JPY.sqlite3"))
+    add_market_options(parser)
     parser.add_argument("--grace", type=int, default=60)
     parser.add_argument("--stale", type=int, default=90)
     parser.add_argument("--executions", type=int, default=0)
     parser.add_argument("--min-free", type=int, default=1024**3)
     args = parser.parse_args()
-    status = Status(**json.loads(status_path(args.database).read_text(encoding="utf8")))
+    database = database_path(args.product, args.database)
+    status = Status(**json.loads(status_path(database).read_text(encoding="utf8")))
     warnings = Limits(args.grace, args.stale, args.executions).warnings(status, time_ns())
-    free = disk_usage(args.database.parent).free
+    free = disk_usage(database.parent).free
     if free < args.min_free:
         warnings.append("low_disk")
     sys.stdout.write(

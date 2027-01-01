@@ -39,6 +39,27 @@ The health command returns zero when healthy. It samples active writes about onc
 
 Compose checks health every 30 seconds. An unhealthy status alone does not restart a container. The `unless-stopped` policy restarts the service after it exits unless you stopped it manually.
 
+## Record another market
+
+Use a **different Compose project name per market**. This example starts ETH/JPY alongside the default BTC/JPY project. Each has a separate volume, recording process and health check.
+
+```bash
+BITFLYER_PRODUCT=ETH_JPY docker compose -p eth-jpy up -d --build recorder
+docker compose -p eth-jpy ps
+docker compose -p eth-jpy exec recorder bitflyer-health --product ETH_JPY
+```
+
+To archive the ETH/JPY series and then check its logs, use the same project name and product code.
+
+```bash
+BITFLYER_PRODUCT=ETH_JPY docker compose -p eth-jpy --profile archive up -d --build --no-deps archive
+docker compose -p eth-jpy logs --tail 5 archive
+```
+
+Repeat the environment setting on every `up` for this project. Changing the product in an existing project replaces its service. To stop only the ETH/JPY project, use `docker compose -p eth-jpy --profile archive down`. Its volume persists.
+
+The examples elsewhere use the default project. For a different market, add its `-p` option and substitute the matching filename, such as `/data/ETH_JPY.sqlite3`. One-off `docker compose run` arguments replace the service command. Pass `--product` explicitly when recording a sample.
+
 ## Investigate a gap
 
 ```bash

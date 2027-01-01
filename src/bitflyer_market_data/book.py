@@ -1,11 +1,11 @@
-"""Reconstruct visible BTC/JPY price levels from replayed market events."""
+"""Reconstruct visible market price levels from replayed market events."""
 
 import json
 from dataclasses import dataclass
 from decimal import Decimal
 
 from .events import MarketEvent
-from .feed import CHANNELS
+from .markets import BOARDS, SNAPSHOTS
 from .reader import Item, SessionStart
 
 type Level = tuple[Decimal, Decimal]
@@ -80,10 +80,10 @@ class OrderBook:
         self._board(item)
 
     def _board(self, item: MarketEvent) -> None:
-        if item.channel == CHANNELS[1]:
+        if item.channel in SNAPSHOTS:
             self._reset()
             self._update_levels(item)
-        elif self._ready and item.channel == CHANNELS[0]:
+        elif self._ready and item.channel in BOARDS:
             self._update_levels(item)
 
     def _update_levels(self, item: MarketEvent) -> None:

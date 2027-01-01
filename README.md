@@ -1,6 +1,6 @@
 # bitflyer-market-data
 
-**Record the BTC/JPY market once. Replay the same events as often as you need.**
+**Record a bitFlyer market once. Replay the same events as often as you need.**
 
 A one-minute candle can tell you the price rose. Did buyers start trading more aggressively first, or did sell orders disappear from the book? To investigate, you need the sequence of events inside that minute.
 
@@ -22,6 +22,20 @@ This tool saves the public messages your computer receives from bitFlyer. You ca
 | How much BTC traded in each minute? | [Query trades and candles](RESEARCH.md#query-trades-and-candles) |
 | Did buying pressure rise before the spread widened? | [Measure order flow](RESEARCH.md#measure-order-flow) |
 | Can my software reproduce a decision I saw yesterday? | [Replay a recording](RESEARCH.md#replay-a-recording) |
+
+## Choose a market
+
+The walkthrough uses **BTC/JPY** by default. To try ETH/JPY instead, add
+`--product ETH_JPY` after `recorder` in step 2 and choose a fresh demo filename
+for all three commands. Each recording holds one market.
+
+| Market | Supported bitFlyer product codes |
+| --- | --- |
+| JPY spot | `BTC_JPY`, `ETH_JPY`, `XRP_JPY`, `XLM_JPY`, `MONA_JPY`, `ELF_JPY` |
+| BTC spot | `ETH_BTC`, `BCH_BTC` |
+| Crypto CFD | `FX_BTC_JPY` |
+
+[Run several markets at once](docs/recording.md#record-another-market) · [Check current exchange availability](https://api.bitflyer.com/v1/markets)
 
 ## Record your first 100 messages
 

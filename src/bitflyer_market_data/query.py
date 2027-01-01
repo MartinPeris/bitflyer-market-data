@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .book import Depth, OrderBook
 from .events import MarketEvent
-from .feed import CHANNELS
+from .markets import EXECUTIONS
 from .reader import Item, read
 
 SECOND = 10**9
@@ -31,7 +31,7 @@ class Trade:
 
 def trades(event: MarketEvent) -> Iterator[Trade]:
     """Expand executions in the original batch order."""
-    if event.channel != CHANNELS[2]:
+    if event.channel not in EXECUTIONS:
         return
     envelope = json.loads(event.payload, parse_float=Decimal)
     for row in envelope["params"]["message"]:
@@ -110,7 +110,7 @@ class MarketData:
         return candles(self.executions(), interval_ns)
 
     def volume(self) -> Decimal:
-        """Sum executed BTC."""
+        """Sum executed base-asset quantity."""
         return sum((trade.size for trade in self.executions()), ZERO)
 
     def order_book_at(self, at_ns: int, levels: int = 5) -> Depth | None:
